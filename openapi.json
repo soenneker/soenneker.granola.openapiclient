@@ -501,6 +501,23 @@
         },
         "required": ["id", "object", "type", "url", "width", "height"]
       },
+      "NoteLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The address of the link",
+            "example": "https://www.notion.so/acme/Yoghurt-budget-2026"
+          },
+          "label": {
+            "type": "string",
+            "description": "The link's label as shown in Granola",
+            "example": "Notion - Yoghurt budget 2026"
+          }
+        },
+        "required": ["url", "label"]
+      },
       "NoteDetail": {
         "type": "object",
         "properties": {
@@ -583,6 +600,19 @@
             "type": ["string", "null"],
             "description": "The summary of the note in markdown format. Can be null if the note has no summary.",
             "example": "## Quarterly Yoghurt Budget Review\n\nThe quarterly yoghurt budget review was a success.\n\n- Spent **$100,000** on yoghurt\n- Made **$150,000** in profit"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteLink"
+            },
+            "description": "Links approved for the note, including links added automatically from the meeting chat or calendar invite, in the order they were added. Omitted when the note has none.",
+            "example": [
+              {
+                "url": "https://www.notion.so/acme/Yoghurt-budget-2026",
+                "label": "Notion - Yoghurt budget 2026"
+              }
+            ]
           },
           "private_notes_text": {
             "type": ["string", "null"],
@@ -754,6 +784,19 @@
             "type": ["string", "null"],
             "description": "The summary of the note in markdown format. Can be null if the note has no summary.",
             "example": "## Quarterly Yoghurt Budget Review\n\nThe quarterly yoghurt budget review was a success.\n\n- Spent **$100,000** on yoghurt\n- Made **$150,000** in profit"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteLink"
+            },
+            "description": "Links approved for the note, including links added automatically from the meeting chat or calendar invite, in the order they were added. Omitted when the note has none.",
+            "example": [
+              {
+                "url": "https://www.notion.so/acme/Yoghurt-budget-2026",
+                "label": "Notion - Yoghurt budget 2026"
+              }
+            ]
           },
           "private_notes_text": {
             "type": ["string", "null"],
