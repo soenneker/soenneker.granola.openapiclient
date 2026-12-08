@@ -31,6 +31,8 @@ namespace Soenneker.Granola.OpenApiClient.Models
             else if (parseNode.GetChildNode("type") is { } nullNodeType && nullNodeType.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Type = null;
             if (parseNode.GetChildNode("url") is null) { _explicitNullValueUrl = default!; _explicitNullProperties?.Remove("url"); }
             else if (parseNode.GetChildNode("url") is { } nullNodeUrl && nullNodeUrl.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Url = null;
+            if (parseNode.GetChildNode("url_expires_at") is null) { _explicitNullValueUrlExpiresAt = default!; _explicitNullProperties?.Remove("url_expires_at"); }
+            else if (parseNode.GetChildNode("url_expires_at") is { } nullNodeUrlExpiresAt && nullNodeUrlExpiresAt.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) UrlExpiresAt = null;
             if (parseNode.GetChildNode("width") is null) { _explicitNullValueWidth = default!; _explicitNullProperties?.Remove("width"); }
             else if (parseNode.GetChildNode("width") is { } nullNodeWidth && nullNodeWidth.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Width = null;
         }
@@ -76,7 +78,7 @@ namespace Soenneker.Granola.OpenApiClient.Models
         public string Type { get => _explicitNullValueType; set { _explicitNullValueType = value; AdditionalData?.Remove("type"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("type"); else _explicitNullProperties?.Remove("type"); } }
         private string _explicitNullValueType = default!;
 #endif
-        /// <summary>The URL to download the image. URLs may change; fetch the note again for the current URL. Anyone with this URL can view it; treat it as sensitive note content.</summary>
+        /// <summary>The URL to download the image. When `url_expires_at` is present, the URL is short-lived and signed; fetch the note again to get a fresh URL once it expires. Anyone with this URL can view it; treat it as sensitive note content.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Url { get => _explicitNullValueUrl; set { _explicitNullValueUrl = value; AdditionalData?.Remove("url"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("url"); else _explicitNullProperties?.Remove("url"); } }
@@ -86,6 +88,9 @@ namespace Soenneker.Granola.OpenApiClient.Models
         public string Url { get => _explicitNullValueUrl; set { _explicitNullValueUrl = value; AdditionalData?.Remove("url"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("url"); else _explicitNullProperties?.Remove("url"); } }
         private string _explicitNullValueUrl = default!;
 #endif
+        /// <summary>When `url` expires (ISO 8601 UTC timestamp). Fetch the note again to obtain a fresh URL once expired.</summary>
+        public DateTimeOffset? UrlExpiresAt { get => _explicitNullValueUrlExpiresAt; set { _explicitNullValueUrlExpiresAt = value; AdditionalData?.Remove("url_expires_at"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("url_expires_at"); else _explicitNullProperties?.Remove("url_expires_at"); } }
+        private DateTimeOffset? _explicitNullValueUrlExpiresAt = default!;
         /// <summary>The image width in pixels</summary>
         public double? Width { get => _explicitNullValueWidth; set { _explicitNullValueWidth = value; AdditionalData?.Remove("width"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("width"); else _explicitNullProperties?.Remove("width"); } }
         private double? _explicitNullValueWidth = default!;
@@ -112,7 +117,7 @@ namespace Soenneker.Granola.OpenApiClient.Models
         /// <returns>A IDictionary&lt;string, Action&lt;IParseNode&gt;&gt;</returns>
         public virtual IDictionary<string, Action<IParseNode>> GetFieldDeserializers()
         {
-            return new Dictionary<string, Action<IParseNode>>(8)
+            return new Dictionary<string, Action<IParseNode>>(9)
             {
                 { "captured_at", n => { CapturedAt = n.GetDateTimeOffsetValue(); } },
                 { "description", n => { Description = n.GetStringValue(); } },
@@ -121,6 +126,7 @@ namespace Soenneker.Granola.OpenApiClient.Models
                 { "object", n => { var parsed = n.GetEnumValue<global::Soenneker.Granola.OpenApiClient.Models.AttachmentObject>(); if (parsed == null && n.GetStringValue() is string unknown) { _explicitNullValueObject = default; _explicitNullProperties?.Remove("object"); AdditionalData["object"] = unknown; } else { Object = parsed; AdditionalData.Remove("object"); } } },
                 { "type", n => { Type = n.GetStringValue(); } },
                 { "url", n => { Url = n.GetStringValue(); } },
+                { "url_expires_at", n => { UrlExpiresAt = n.GetDateTimeOffsetValue(); } },
                 { "width", n => { Width = n.GetDoubleValue(); } },
             };
         }
@@ -138,6 +144,7 @@ namespace Soenneker.Granola.OpenApiClient.Models
             writer.WriteEnumValue<global::Soenneker.Granola.OpenApiClient.Models.AttachmentObject>("object", Object);
             writer.WriteStringValue("type", Type);
             writer.WriteStringValue("url", Url);
+            writer.WriteDateTimeOffsetValue("url_expires_at", UrlExpiresAt);
             writer.WriteDoubleValue("width", Width);
             if (_explicitNullProperties != null) foreach (string name in _explicitNullProperties) writer.WriteNullValue(name);
             writer.WriteAdditionalData(AdditionalData);

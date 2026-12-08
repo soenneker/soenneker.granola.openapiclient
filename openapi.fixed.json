@@ -497,6 +497,125 @@
         ]
       }
     },
+    "/v1/transcript-imports": {
+      "post": {
+        "summary": "Import transcript",
+        "description": "Creates a private meeting note from transcript text (either \u0060\u0022Speaker name [mm:ss]: text\u0022\u0060 lines or WebVTT/SRT subtitle text) and generates a summary in the background. Requires a Personal API key (\u0060Personal notes\u0060 scope); workspace API keys are not supported. On Enterprise plans, workspace admins can turn off transcript imports in API access settings. Pass \u0060source\u0060 for idempotent retries: re-importing the same source returns \u0060200\u0060 with \u0060outcome: \u0022already_imported\u0022\u0060. By default (\u0060on_duplicate: \u0022skip\u0022\u0060), if a matching Granola note already exists for the meeting, returns \u0060200\u0060 with \u0060outcome: \u0022existing_meeting\u0022\u0060 and \u0060status: \u0022skipped\u0022\u0060 without creating a new note; pass \u0060on_duplicate: \u0022allow\u0022\u0060 to import anyway. When \u0060status\u0060 is not \u0060\u0022skipped\u0022\u0060, poll \u0060GET /v1/transcript-imports/{note_id}\u0060 until \u0060status\u0060 is \u0060\u0022completed\u0022\u0060 or \u0060\u0022failed\u0022\u0060. Once \u0060\u0022completed\u0022\u0060, the note is available from \u0060GET /v1/notes/{note_id}\u0060.",
+        "operationId": "CreateTranscriptImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTranscriptImportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay (\u0060outcome: \u0022already_imported\u0022\u0060) or skipped because a matching Granola note already exists (\u0060outcome: \u0022existing_meeting\u0022\u0060, \u0060status: \u0022skipped\u0022\u0060).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateTranscriptImportOutput"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Transcript imported into a private note; summary generation queued in the background.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateTranscriptImportOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid parameters, malformed transcript format, transcript too short, or referenced calendar event not found in synced calendars."
+          },
+          "401": {
+            "description": "Unauthorized - Invalid API key."
+          },
+          "403": {
+            "description": "Forbidden - A workspace admin has turned off transcript imports over the API, or the source app cannot be imported."
+          },
+          "404": {
+            "description": "Not found - The key\u0027s access scope can\u0027t use this endpoint."
+          },
+          "409": {
+            "description": "Conflict - The previously imported note for this source was deleted, or a summary is already being generated for the note."
+          },
+          "429": {
+            "description": "Rate limit or daily transcript import quota exceeded."
+          },
+          "500": {
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/transcript-imports/{noteId}": {
+      "get": {
+        "summary": "Get transcript import",
+        "description": "Returns the processing status of a transcript import created by the API key\u0027s owner (\u0060queued\u0060, \u0060importing\u0060, \u0060retrying\u0060, \u0060generating_summary\u0060, \u0060completed\u0060, or \u0060failed\u0060). Poll until \u0060status\u0060 is \u0060\u0022completed\u0022\u0060 or \u0060\u0022failed\u0022\u0060. Once \u0060\u0022completed\u0022\u0060, fetch the note and generated summary from \u0060GET /v1/notes/{note_id}\u0060.",
+        "operationId": "GetTranscriptImport",
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[Nn][Oo][Tt]_[a-zA-Z0-9]{14}$",
+              "type": "string",
+              "description": "The ID of the note (case-insensitive)",
+              "example": "not_1d3tmYTlCICgjy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current transcript import status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetTranscriptImportOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid note ID."
+          },
+          "401": {
+            "description": "Unauthorized - Invalid API key."
+          },
+          "403": {
+            "description": "Forbidden - The key\u0027s workspace cannot access this resource."
+          },
+          "404": {
+            "description": "Not found - No transcript import exists for this note ID, or the key\u0027s access scope can\u0027t use this endpoint."
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "500": {
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    },
     "/v1/folders": {
       "get": {
         "summary": "List folders",
@@ -1844,8 +1963,13 @@
           },
           "url": {
             "type": "string",
-            "description": "The URL to download the image. URLs may change; fetch the note again for the current URL. Anyone with this URL can view it; treat it as sensitive note content.",
+            "description": "The URL to download the image. When \u0060url_expires_at\u0060 is present, the URL is short-lived and signed; fetch the note again to get a fresh URL once it expires. Anyone with this URL can view it; treat it as sensitive note content.",
             "x-client-original-format": "uri"
+          },
+          "url_expires_at": {
+            "type": "string",
+            "description": "When \u0060url\u0060 expires (ISO 8601 UTC timestamp). Fetch the note again to obtain a fresh URL once expired.",
+            "format": "date-time"
           },
           "width": {
             "type": "number",
@@ -2870,6 +2994,168 @@
           }
         }
       },
+      "CreateTranscriptImportBody": {
+        "required": [
+          "title",
+          "meeting_started_at",
+          "transcript"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "description": "The title of the meeting note.",
+            "example": "Quarterly yoghurt budget review"
+          },
+          "meeting_started_at": {
+            "type": "string",
+            "description": "When the meeting started, ISO 8601 with a timezone offset or Z.",
+            "format": "date-time",
+            "example": "2026-10-01T09:30:00Z"
+          },
+          "meeting_ended_at": {
+            "type": "string",
+            "description": "When the meeting ended, ISO 8601 with a timezone offset or Z. Must be after meeting_started_at.",
+            "format": "date-time",
+            "example": "2026-10-01T10:15:00Z"
+          },
+          "transcript": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Transcript text as \u0022Speaker name [mm:ss]: text\u0022 lines, or WebVTT/SRT subtitle text.",
+            "example": "Alice Smith [00:00:05]: Let\u0027s review the roadmap.\nBob Lee [00:00:12]: Sounds good."
+          },
+          "attendees": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateTranscriptImportBodyAttendeesItem"
+            },
+            "description": "Meeting attendees with email addresses."
+          },
+          "calendar_event": {
+            "$ref": "#/components/schemas/CreateTranscriptImportBodyCalendarEvent"
+          },
+          "meeting_platform": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string",
+            "description": "Where the meeting took place, e.g. google_meet, zoom, teams.",
+            "example": "zoom"
+          },
+          "transcript_type": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string",
+            "description": "Kind of recording: meeting, voice_memo, media, or other.",
+            "example": "meeting"
+          },
+          "source": {
+            "$ref": "#/components/schemas/CreateTranscriptImportBodySource"
+          },
+          "on_duplicate": {
+            "$ref": "#/components/schemas/CreateTranscriptImportBodyOnDuplicate"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExistingMeetingReference": {
+        "required": [
+          "id",
+          "object",
+          "title",
+          "created_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^[Nn][Oo][Tt]_[a-zA-Z0-9]{14}$",
+            "type": "string",
+            "description": "The ID of the existing matching note.",
+            "example": "not_1d3tmYTlCICgjy"
+          },
+          "object": {
+            "$ref": "#/components/schemas/NoteObject"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The title of the existing note.",
+            "example": "Quarterly yoghurt budget review"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "The creation time of the existing note.",
+            "format": "date-time",
+            "example": "2026-10-01T09:30:00Z"
+          }
+        }
+      },
+      "CreateTranscriptImportOutput": {
+        "required": [
+          "note_id",
+          "status",
+          "outcome",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "note_id": {
+            "pattern": "^[Nn][Oo][Tt]_[a-zA-Z0-9]{14}$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ID of the created or matched note. When status is not \u0022skipped\u0022, poll GET /v1/transcript-imports/{note_id} until status is \u0022completed\u0022 or \u0022failed\u0022; when status is \u0022skipped\u0022 (outcome \u0022existing_meeting\u0022), no import job is created and the matched note is already in Granola.",
+            "example": "not_1d3tmYTlCICgjy"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CreateTranscriptImportOutputStatus"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/CreateTranscriptImportOutputOutcome"
+          },
+          "error": {
+            "$ref": "#/components/schemas/CreateTranscriptImportOutputError"
+          },
+          "matched_by": {
+            "$ref": "#/components/schemas/CreateTranscriptImportOutputMatchedBy"
+          },
+          "existing_meeting": {
+            "$ref": "#/components/schemas/ExistingMeetingReference"
+          }
+        }
+      },
+      "GetTranscriptImportOutput": {
+        "required": [
+          "note_id",
+          "status",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "note_id": {
+            "pattern": "^[Nn][Oo][Tt]_[a-zA-Z0-9]{14}$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ID of the imported note, or null if the note is no longer available.",
+            "example": "not_1d3tmYTlCICgjy"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GetTranscriptImportOutputStatus"
+          },
+          "error": {
+            "$ref": "#/components/schemas/GetTranscriptImportOutputError"
+          }
+        }
+      },
       "WorkspaceAnalyticsPeriodDays": {
         "enum": [
           30,
@@ -2967,6 +3253,30 @@
           "name": "Oat Benson",
           "email": "oat@granola.ai"
         }
+      },
+      "CreateTranscriptImportOutputError": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/CreateTranscriptImportOutputErrorAnyOf1"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Permanent failure reason when status is failed, otherwise null.",
+        "example": null
+      },
+      "GetTranscriptImportOutputError": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/GetTranscriptImportOutputErrorAnyOf1"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Failure reason when status is failed, otherwise null.",
+        "example": null
       },
       "WorkspaceAnalyticsSummary": {
         "required": [
@@ -3088,6 +3398,75 @@
           "object": "user",
           "id": "usr_9Kd2mPq7Rt4Xyz",
           "email": "person@example.com"
+        }
+      },
+      "CreateTranscriptImportBodyAttendeesItem": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "type": "string",
+            "x-client-original-format": "email"
+          },
+          "name": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateTranscriptImportBodyCalendarEvent": {
+        "required": [
+          "provider",
+          "calendar_id",
+          "event_id"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/CreateTranscriptImportBodyCalendarEventProvider"
+          },
+          "calendar_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "event_id": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Exact event reference from the user\u0027s synced Google or Microsoft calendar."
+      },
+      "CreateTranscriptImportBodySource": {
+        "required": [
+          "app",
+          "meeting_id"
+        ],
+        "type": "object",
+        "properties": {
+          "app": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "meeting_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Source app identifier used for idempotency. Re-importing the same source returns the existing note.",
+        "example": {
+          "app": "otter",
+          "meeting_id": "mtg_12345"
         }
       },
       "WorkspaceAnalyticsSummaryMeetings": {
@@ -4121,6 +4500,253 @@
         ],
         "type": "boolean"
       },
+      "CreateTranscriptImportBodyOnDuplicate": {
+        "enum": [
+          "skip",
+          "allow"
+        ],
+        "type": "string",
+        "description": "When \u0022skip\u0022 (default), returns outcome \u0022existing_meeting\u0022 if a matching meeting already exists in Granola. Set \u0022allow\u0022 to import a separate note anyway.",
+        "example": "skip",
+        "x-ms-enum": {
+          "name": "CreateTranscriptImportBodyOnDuplicate",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "skip",
+              "name": "Skip"
+            },
+            {
+              "value": "allow",
+              "name": "Allow"
+            }
+          ]
+        }
+      },
+      "CreateTranscriptImportOutputStatus": {
+        "enum": [
+          "queued",
+          "importing",
+          "retrying",
+          "generating_summary",
+          "completed",
+          "failed",
+          "skipped"
+        ],
+        "type": "string",
+        "description": "Current processing status of the import.",
+        "example": "generating_summary",
+        "x-ms-enum": {
+          "name": "CreateTranscriptImportOutputStatus",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "queued",
+              "name": "Queued"
+            },
+            {
+              "value": "importing",
+              "name": "Importing"
+            },
+            {
+              "value": "retrying",
+              "name": "Retrying"
+            },
+            {
+              "value": "generating_summary",
+              "name": "GeneratingSummary"
+            },
+            {
+              "value": "completed",
+              "name": "Completed"
+            },
+            {
+              "value": "failed",
+              "name": "Failed"
+            },
+            {
+              "value": "skipped",
+              "name": "Skipped"
+            }
+          ]
+        }
+      },
+      "CreateTranscriptImportOutputOutcome": {
+        "enum": [
+          "imported",
+          "already_imported",
+          "existing_meeting"
+        ],
+        "type": "string",
+        "description": "\u0022imported\u0022 when a new note was created, \u0022already_imported\u0022 on an idempotent replay, or \u0022existing_meeting\u0022 when skipped due to a matching Granola note.",
+        "example": "imported",
+        "x-ms-enum": {
+          "name": "CreateTranscriptImportOutputOutcome",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "imported",
+              "name": "Imported"
+            },
+            {
+              "value": "already_imported",
+              "name": "AlreadyImported"
+            },
+            {
+              "value": "existing_meeting",
+              "name": "ExistingMeeting"
+            }
+          ]
+        }
+      },
+      "CreateTranscriptImportOutputMatchedBy": {
+        "enum": [
+          "calendar_event",
+          "transcript"
+        ],
+        "type": "string",
+        "description": "Present when outcome is \u0022existing_meeting\u0022: \u0022calendar_event\u0022 when matched by the same calendar event, or \u0022transcript\u0022 when matched by overlapping time and matching transcript text.",
+        "example": "transcript",
+        "x-ms-enum": {
+          "name": "CreateTranscriptImportOutputMatchedBy",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "calendar_event",
+              "name": "CalendarEvent"
+            },
+            {
+              "value": "transcript",
+              "name": "Transcript"
+            }
+          ]
+        }
+      },
+      "GetTranscriptImportOutputStatus": {
+        "enum": [
+          "queued",
+          "importing",
+          "retrying",
+          "generating_summary",
+          "completed",
+          "failed"
+        ],
+        "type": "string",
+        "description": "Current processing status of the import.",
+        "example": "completed",
+        "x-ms-enum": {
+          "name": "GetTranscriptImportOutputStatus",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "queued",
+              "name": "Queued"
+            },
+            {
+              "value": "importing",
+              "name": "Importing"
+            },
+            {
+              "value": "retrying",
+              "name": "Retrying"
+            },
+            {
+              "value": "generating_summary",
+              "name": "GeneratingSummary"
+            },
+            {
+              "value": "completed",
+              "name": "Completed"
+            },
+            {
+              "value": "failed",
+              "name": "Failed"
+            }
+          ]
+        }
+      },
+      "CreateTranscriptImportOutputErrorAnyOf1": {
+        "enum": [
+          "import_failed",
+          "invalid_transcript",
+          "calendar_event_unavailable",
+          "note_unavailable",
+          "summary_failed",
+          "summary_timed_out"
+        ],
+        "type": "string",
+        "x-ms-enum": {
+          "name": "CreateTranscriptImportOutputErrorAnyOf1",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "import_failed",
+              "name": "ImportFailed"
+            },
+            {
+              "value": "invalid_transcript",
+              "name": "InvalidTranscript"
+            },
+            {
+              "value": "calendar_event_unavailable",
+              "name": "CalendarEventUnavailable"
+            },
+            {
+              "value": "note_unavailable",
+              "name": "NoteUnavailable"
+            },
+            {
+              "value": "summary_failed",
+              "name": "SummaryFailed"
+            },
+            {
+              "value": "summary_timed_out",
+              "name": "SummaryTimedOut"
+            }
+          ]
+        }
+      },
+      "GetTranscriptImportOutputErrorAnyOf1": {
+        "enum": [
+          "import_failed",
+          "invalid_transcript",
+          "calendar_event_unavailable",
+          "note_unavailable",
+          "summary_failed",
+          "summary_timed_out"
+        ],
+        "type": "string",
+        "x-ms-enum": {
+          "name": "GetTranscriptImportOutputErrorAnyOf1",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "import_failed",
+              "name": "ImportFailed"
+            },
+            {
+              "value": "invalid_transcript",
+              "name": "InvalidTranscript"
+            },
+            {
+              "value": "calendar_event_unavailable",
+              "name": "CalendarEventUnavailable"
+            },
+            {
+              "value": "note_unavailable",
+              "name": "NoteUnavailable"
+            },
+            {
+              "value": "summary_failed",
+              "name": "SummaryFailed"
+            },
+            {
+              "value": "summary_timed_out",
+              "name": "SummaryTimedOut"
+            }
+          ]
+        }
+      },
       "UserObject": {
         "enum": [
           "user"
@@ -4155,6 +4781,27 @@
             {
               "value": "member",
               "name": "Member"
+            }
+          ]
+        }
+      },
+      "CreateTranscriptImportBodyCalendarEventProvider": {
+        "enum": [
+          "google",
+          "microsoft"
+        ],
+        "type": "string",
+        "x-ms-enum": {
+          "name": "CreateTranscriptImportBodyCalendarEventProvider",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "google",
+              "name": "Google"
+            },
+            {
+              "value": "microsoft",
+              "name": "Microsoft"
             }
           ]
         }
