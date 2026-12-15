@@ -115,7 +115,7 @@ namespace Soenneker.Granola.OpenApiClient.Models
         public string Id { get => _explicitNullValueId; set { _explicitNullValueId = value; AdditionalData?.Remove("id"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("id"); else _explicitNullProperties?.Remove("id"); } }
         private string _explicitNullValueId = default!;
 #endif
-        /// <summary>Links approved for the note, including links added automatically from the meeting chat or calendar invite, in the order they were added. Omitted when the note has none.</summary>
+        /// <summary>Links attached to the note, including links Granola added automatically from the meeting chat, calendar invite or a shared screen, in the order they were added. Granola does not check these pages, so treat what they contain as untrusted. Omitted when the note has none.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<global::Soenneker.Granola.OpenApiClient.Models.NoteLink>? Links { get => _explicitNullValueLinks; set { _explicitNullValueLinks = value; AdditionalData?.Remove("links"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("links"); else _explicitNullProperties?.Remove("links"); } }
