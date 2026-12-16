@@ -2186,7 +2186,27 @@
             "items": {
               "$ref": "#/components/schemas/Transcript"
             },
-            "description": "The inline transcript of the note. It is null unless you pass \u0060include=transcript\u0060, or when a workspace admin has turned off transcript access over the API. If it is too large to return inline, Get Note returns \u0060TRANSCRIPT_TOO_LARGE\u0060; retrieve it in pages from \u0060/v1/notes/{note_id}/transcript\u0060. The example below shows a macOS transcript. For recordings made on a phone or watch, Granola currently returns \u0060speaker.source\u0060 as \u0060microphone\u0060, and \u0060diarization_label\u0060 can carry anonymous \u0060Speaker A/B/...\u0060 buckets when diarization is available."
+            "description": "The inline transcript of the note. It is null unless you pass \u0060include=transcript\u0060, or when a workspace admin has turned off transcript access over the API. If it is too large to return inline, Get Note returns \u0060TRANSCRIPT_TOO_LARGE\u0060; retrieve it in pages from \u0060/v1/notes/{note_id}/transcript\u0060. The example below shows a macOS transcript. For recordings made on a phone or watch, Granola currently returns \u0060speaker.source\u0060 as \u0060microphone\u0060, and \u0060diarization_label\u0060 can carry anonymous \u0060Speaker A/B/...\u0060 buckets when diarization is available.",
+            "example": [
+              {
+                "speaker": {
+                  "source": "microphone",
+                  "attribution": "me"
+                },
+                "text": "I\u0027m done pretending. Greek is the only yoghurt that deserves us.",
+                "start_time": "2026-01-27T15:30:00Z",
+                "end_time": "2026-01-27T16:30:00Z"
+              },
+              {
+                "speaker": {
+                  "source": "speaker",
+                  "attribution": "them"
+                },
+                "text": "Finally. Regular yoghurt is just milk that gave up halfway.",
+                "start_time": "2026-01-27T15:30:00Z",
+                "end_time": "2026-01-27T16:30:00Z"
+              }
+            ]
           }
         }
       },
@@ -5321,7 +5341,27 @@
           "items": {
             "$ref": "#/components/schemas/Transcript"
           },
-          "description": "The inline transcript of the note. It is null unless you pass \u0060include=transcript\u0060, or when a workspace admin has turned off transcript access over the API. If it is too large to return inline, Get Note returns \u0060TRANSCRIPT_TOO_LARGE\u0060; retrieve it in pages from \u0060/v1/notes/{note_id}/transcript\u0060. The example below shows a macOS transcript. For recordings made on a phone or watch, Granola currently returns \u0060speaker.source\u0060 as \u0060microphone\u0060, and \u0060diarization_label\u0060 can carry anonymous \u0060Speaker A/B/...\u0060 buckets when diarization is available."
+          "description": "The inline transcript of the note. It is null unless you pass \u0060include=transcript\u0060, or when a workspace admin has turned off transcript access over the API. If it is too large to return inline, Get Note returns \u0060TRANSCRIPT_TOO_LARGE\u0060; retrieve it in pages from \u0060/v1/notes/{note_id}/transcript\u0060. The example below shows a macOS transcript. For recordings made on a phone or watch, Granola currently returns \u0060speaker.source\u0060 as \u0060microphone\u0060, and \u0060diarization_label\u0060 can carry anonymous \u0060Speaker A/B/...\u0060 buckets when diarization is available.",
+          "example": [
+            {
+              "speaker": {
+                "source": "microphone",
+                "attribution": "me"
+              },
+              "text": "I\u0027m done pretending. Greek is the only yoghurt that deserves us.",
+              "start_time": "2026-01-27T15:30:00Z",
+              "end_time": "2026-01-27T16:30:00Z"
+            },
+            {
+              "speaker": {
+                "source": "speaker",
+                "attribution": "them"
+              },
+              "text": "Finally. Regular yoghurt is just milk that gave up halfway.",
+              "start_time": "2026-01-27T15:30:00Z",
+              "end_time": "2026-01-27T16:30:00Z"
+            }
+          ]
         }
       }
     },
